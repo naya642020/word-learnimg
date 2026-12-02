@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한솔 낱말 익힘터 | 16차시</title>
+<style>
+:root{--navy:#25476a;--blue:#3979b9;--sky:#eaf4ff;--yellow:#fff2bd;--green:#e7f6eb;--ink:#243447;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:#f5f8fc;line-height:1.65}
+header{background:linear-gradient(120deg,#234b72,#4d91c7);color:white;padding:28px 18px;text-align:center}
+header h1{font-size:clamp(27px,5vw,40px);margin:0 0 6px}header p{margin:0;font-size:17px}
+.wrap{max-width:1050px;margin:22px auto;padding:0 15px}
+.topline{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{background:white;border:1px solid #dce6f0;border-radius:999px;padding:8px 14px;font-weight:700}
+.progress{height:12px;background:#dce8f4;border-radius:99px;overflow:hidden;margin:12px 0 22px}.bar{height:100%;width:0;background:#55a875;transition:width .25s}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:18px}
+aside,.panel{background:white;border:1px solid #e0e8f0;border-radius:18px;padding:18px;box-shadow:0 5px 18px #193b5a0b}
+aside h2,.panel h2{margin:0 0 12px;font-size:22px}
+.lessons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lesson{border:1px solid #dce6f0;background:#f8fbff;border-radius:10px;padding:9px 7px;cursor:pointer;font-size:14px;text-align:left;color:var(--ink)}
+.lesson.active{background:var(--sky);border:2px solid var(--blue);font-weight:800}.lesson.done{background:var(--green)}
+.panel{min-height:450px}.eyebrow{color:var(--blue);font-weight:800;font-size:14px}
+h2#lessonTitle{font-size:27px;margin:3px 0 12px}
+.wordgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.word{border:1px solid #dce6f0;border-radius:14px;padding:14px;background:#fcfdff}
+.word h3{margin:0 0 6px;font-size:22px;color:#234f79}.word p{margin:4px 0}.example{color:#52677b;font-size:15px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:11px;padding:11px 16px;background:var(--blue);color:white;font-weight:800;font-size:16px;cursor:pointer}
+button.secondary{background:#e9f1f8;color:#23476a}button.gold{background:#e6a92c;color:#352608}
+button:focus,.lesson:focus{outline:3px solid #f5cc5d;outline-offset:2px}
+.quiz{margin-top:18px;background:#f3f8fd;border-radius:15px;padding:18px}
+.quiz h3{margin:0 0 8px;font-size:21px}.question{font-size:19px;font-weight:800;margin:8px 0 13px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}.choice{background:white;color:var(--ink);border:1px solid #cddbe8;text-align:left}.choice.correct{background:#e2f5e7;border-color:#55a875}.choice.wrong{background:#fff0ed;border-color:#e58c7d}
+.feedback{font-weight:800;min-height:28px;margin-top:10px}
+.hidden{display:none}.footer{text-align:center;color:var(--muted);font-size:14px;padding:25px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.lessons{grid-template-columns:repeat(2,1fr)}.panel{min-height:0}.choices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🌱 한솔 낱말 익힘터</h1><p>낱말을 배우고, 문장으로 익히고, 퀴즈로 확인해요!</p></header>
+<div class="wrap">
+ <div class="topline"><div class="stats"><span class="pill">📚 학습 차시 <b id="lessonCount">0 / 16</b></span><span class="pill">⭐ 정답 <b id="score">0</b>개</span><span class="pill">🌸 칭찬 꽃 <b id="flowers">0</b>개</span></div><button class="secondary" onclick="resetAll()">처음부터 다시</button></div>
+ <div class="progress"><div class="bar" id="progressBar"></div></div>
+ <div class="layout">
+  <aside><h2>📖 차시 선택</h2><div class="lessons" id="lessonList"></div></aside>
+  <main class="panel">
+   <div class="eyebrow" id="lessonNo">1차시 · 낱말 5개</div><h2 id="lessonTitle">학교생활</h2>
+   <p id="lessonIntro">낱말을 읽고 뜻과 예문을 살펴보세요.</p>
+   <div class="wordgrid" id="wordGrid"></div>
+   <div class="actions"><button onclick="startQuiz()">🎯 낱말 퀴즈 풀기</button><button class="secondary" onclick="nextLesson()">다음 차시 →</button></div>
+   <section class="quiz hidden" id="quiz">
+    <h3>🧠 확인 퀴즈</h3><div id="quizProgress" class="eyebrow"></div><div class="question" id="question"></div>
+    <div class="choices" id="choices"></div><div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="actions"><button class="secondary hidden" id="nextQuestion" onclick="advanceQuiz()">다음 문제</button></div>
+   </section>
+  </main>
+ </div>
+</div>
+<div class="footer">오늘 배운 낱말 하나가 내일의 큰 지식이 됩니다. 참 잘했어요! 🌼</div>
+<script>
+const lessons = [
+["학교생활",[
+["규칙","여럿이 함께 지키기로 정한 약속","우리 반 규칙을 잘 지켜요."],
+["준비물","어떤 일을 하는 데 미리 필요한 물건","수업 준비물을 가방에 넣었어요."],
+["발표","여러 사람 앞에서 생각이나 내용을 말함","친구들 앞에서 조사한 내용을 발표했어요."],
+["협동","서로 힘을 합하여 함께 일함","모둠 친구들과 협동하여 작품을 만들었어요."],
+["책임","맡은 일을 끝까지 해내려는 마음","화분에 물을 주는 책임을 다했어요."]]],
+["친구와 사이좋게",[
+["배려","다른 사람의 마음과 처지를 생각해 줌","친구가 힘들어 보여서 도와주었어요."],
+["양보","다른 사람을 위해 자기 차례나 자리를 내어 줌","동생에게 먼저 장난감을 양보했어요."],
+["존중","다른 사람을 소중하게 여기고 인정함","친구의 생각을 존중해요."],
+["화해","서로 다툰 뒤에 마음을 풀고 사이좋게 지냄","친구와 이야기를 나누고 화해했어요."],
+["칭찬","좋은 점을 찾아 말해 줌","친구의 친절한 행동을 칭찬했어요."]]],
+["마음과 감정",[
+["기쁨","마음이 즐겁고 흐뭇한 느낌","가족과 소풍을 가서 기쁨을 느꼈어요."],
+["걱정","마음에 걸려 편하지 않은 생각","내일 발표가 걱정돼요."],
+["용기","어렵거나 무서운 일에 맞서는 씩씩한 마음","용기를 내어 먼저 인사했어요."],
+["위로","힘들거나 슬픈 사람의 마음을 달래 줌","친구가 속상해해서 따뜻한 말로 위로했어요."],
+["자신감","자신의 능력을 믿는 마음","연습을 많이 해서 자신감이 생겼어요."]]],
+["자연과 계절",[
+["계절","한 해를 날씨와 자연의 변화에 따라 나눈 때","우리나라는 봄, 여름, 가을, 겨울의 네 계절이 있어요."],
+["새싹","씨앗이나 식물에서 새로 돋아난 싹","봄이 되자 땅에서 새싹이 돋았어요."],
+["낙엽","나무에서 떨어진 잎","가을 길에 노란 낙엽이 쌓였어요."],
+["풍경","눈에 보이는 자연이나 주변의 모습","산과 강이 어우러진 풍경이 아름다워요."],
+["생태","생물이 주변 환경과 관계를 맺으며 살아가는 모습","숲의 생태를 관찰했어요."]]],
+["동물과 식물",[
+["서식지","동물이나 식물이 살아가는 곳","연못은 개구리의 서식지예요."],
+["먹이","동물이나 사람이 먹는 것","토끼는 풀을 먹이로 삼아요."],
+["성장","생물이 자라서 커지는 일","강낭콩이 햇빛을 받고 성장했어요."],
+["번식","생물이 새끼나 씨앗을 만들어 수를 늘림","새는 알을 낳아 번식해요."],
+["보호","위험하거나 다치지 않도록 지킴","멸종 위기 동물을 보호해야 해요."]]],
+["날씨와 기후",[
+["기온","공기의 따뜻하거나 차가운 정도","오늘은 기온이 어제보다 낮아요."],
+["강수량","일정한 시간 동안 내린 비나 눈의 양","이번 달 강수량이 많았어요."],
+["예보","앞으로 일어날 일을 미리 알려 줌","일기 예보를 보고 우산을 챙겼어요."],
+["기후","한 지역에서 오랫동안 나타나는 날씨의 특징","지역마다 기후가 달라요."],
+["가뭄","오랫동안 비가 적게 내려 땅이 마르는 현상","가뭄으로 농작물이 힘들어해요."]]],
+["우리 동네",[
+["이웃","가까이 살거나 서로 가까이 지내는 사람","이웃에게 밝게 인사했어요."],
+["공공시설","여러 사람이 함께 이용하는 시설","도서관은 우리 동네 공공시설이에요."],
+["교통","사람이나 물건이 오가는 일","교통이 편리하면 이동하기 좋아요."],
+["안내","어떤 내용을 알기 쉽게 알려 줌","표지판이 길을 안내해요."],
+["지역","일정한 땅의 범위나 그곳","우리 지역의 자랑거리를 조사했어요."]]],
+["환경과 자원",[
+["환경","사람과 생물이 살아가는 주변의 모든 조건","깨끗한 환경을 함께 만들어요."],
+["자원","생활에 도움이 되는 자연의 재료나 물건","물은 소중한 자원이에요."],
+["재활용","쓰고 난 물건을 다시 쓸 수 있게 만듦","종이와 페트병을 분리해 재활용해요."],
+["절약","아껴서 낭비하지 않음","물을 절약하려고 양치 컵을 사용해요."],
+["오염","더럽게 되거나 해로운 물질이 섞임","쓰레기를 함부로 버리면 강이 오염돼요."]]],
+["건강한 생활",[
+["영양","몸이 자라고 건강하게 활동하는 데 필요한 성분","골고루 먹으면 필요한 영양을 얻을 수 있어요."],
+["위생","건강을 지키기 위해 몸과 주변을 깨끗하게 함","손 씻기는 중요한 위생 습관이에요."],
+["운동","몸을 튼튼하게 하려고 움직이는 활동","매일 걷기 운동을 해요."],
+["휴식","몸과 마음을 편하게 쉬게 함","열심히 공부한 뒤에는 휴식이 필요해요."],
+["습관","오랫동안 되풀이하여 몸에 익은 행동","이를 닦는 습관을 길러요."]]],
+["안전한 생활",[
+["위험","다치거나 피해를 입을 수 있는 상태","차가 오는 길은 위험하니 살펴보아요."],
+["예방","나쁜 일이 생기지 않도록 미리 막음","감기를 예방하려고 손을 자주 씻어요."],
+["대피","위험한 곳에서 안전한 곳으로 피함","화재가 나면 안내에 따라 대피해요."],
+["신호","뜻이나 정보를 나타내는 표시나 소리","초록불은 건너가도 된다는 신호예요."],
+["신고","도움이 필요할 때 기관에 알림","위급한 상황에서는 119에 신고해요."]]],
+["시간과 순서",[
+["순서","차례가 정해진 방식","책을 읽을 때는 정해진 순서대로 읽어요."],
+["과정","일이 이루어지는 단계나 흐름","씨앗이 자라는 과정을 관찰했어요."],
+["먼저","시간이나 차례에서 앞서","먼저 손을 씻고 밥을 먹어요."],
+["마지막","차례나 순서에서 맨 끝","마지막으로 가방을 확인했어요."],
+["계획","앞으로 할 일을 미리 생각하여 정함","주말 계획을 세웠어요."]]],
+["수학적 생각",[
+["비교","둘 이상의 것을 견주어 살펴봄","두 막대의 길이를 비교했어요."],
+["규칙","여러 대상에서 되풀이하여 나타나는 일정한 방식","숫자 배열의 규칙을 찾아보세요."],
+["분류","공통된 특징에 따라 나누어 묶음","동물을 사는 곳에 따라 분류했어요."],
+["어림","정확히 재지 않고 대강 짐작함","책상 길이를 어림해 보았어요."],
+["자료","살펴보거나 알아보는 데 쓰이는 정보","조사한 자료를 표로 나타냈어요."]]],
+["생각과 표현",[
+["의견","어떤 일에 대한 자기 생각","내 의견을 까닭과 함께 말했어요."],
+["근거","생각이나 주장을 뒷받침하는 이유나 자료","책에서 찾은 내용을 근거로 들었어요."],
+["상상","실제로 경험하지 않은 일을 마음속으로 그려 봄","미래의 학교를 상상했어요."],
+["표현","생각이나 느낌을 말이나 글, 몸짓으로 나타냄","그림으로 내 마음을 표현했어요."],
+["요약","중요한 내용을 간추려 짧게 나타냄","글의 중심 내용을 한 문장으로 요약했어요."]]],
+["문제 해결",[
+["문제","해결해야 하거나 생각해 볼 일","우리 마을의 불편한 점을 문제로 정했어요."],
+["원인","어떤 일이 생기게 된 까닭","문제가 생긴 원인을 찾아보았어요."],
+["해결","어려운 일이나 문제를 풀어냄","친구들과 의논하여 문제를 해결했어요."],
+["방법","목적을 이루기 위해 하는 방식","더 좋은 방법을 생각해 보았어요."],
+["결과","어떤 과정 뒤에 나타난 일이나 모습","실험 결과를 기록했어요."]]],
+["미래 사회",[
+["인공지능","사람처럼 학습하고 판단하도록 만든 컴퓨터 기술","인공지능이 질문에 답해 주었어요."],
+["로봇","사람이 만든 기계로 여러 일을 하도록 움직임","로봇이 무거운 물건을 옮겨요."],
+["발명","새로운 물건이나 방법을 처음으로 만들어 냄","불편함을 해결할 도구를 발명했어요."],
+["소통","생각이나 마음을 서로 주고받음","온라인에서도 예의 있게 소통해요."],
+["협력","힘을 합하여 함께 도와 일함","여러 나라가 협력하여 환경 문제를 해결해요."]]],
+["낱말 종합 복습",[
+["탐구","궁금한 것을 자세히 살펴보고 알아봄","궁금한 점을 직접 실험하며 탐구했어요."],
+["실천","생각한 것을 실제 행동으로 옮김","환경을 지키기 위해 분리배출을 실천해요."],
+["공유","함께 나누어 가짐","조사한 내용을 친구들과 공유했어요."],
+["창의","새롭고 독창적인 생각을 하는 힘","창의적인 방법으로 문제를 해결했어요."],
+["성찰","자신의 생각이나 행동을 돌아봄","오늘 배운 내용을 성찰해 보았어요."]]]
+];
+let current=0, quizItems=[], qi=0, score=0, flowers=0, completed=new Set(), answered=false;
+const $=id=>document.getElementById(id);
+function renderLessons(){ $('lessonList').innerHTML=lessons.map((l,i)=>`<button class="lesson ${i===current?'active':''} ${completed.has(i)?'done':''}" onclick="selectLesson(${i})">${completed.has(i)?'🌸':'📘'} ${i+1}. ${l[0]}</button>`).join(''); updateStats(); }
+function selectLesson(i){current=i;renderLesson();}
+function renderLesson(){const [name,words]=lessons[current];$('lessonNo').textContent=`${current+1}차시 · 낱말 5개`;$('lessonTitle').textContent=name;$('lessonIntro').textContent='낱말을 소리 내어 읽고 뜻과 예문을 살펴보세요.';$('wordGrid').innerHTML=words.map((w,i)=>`<article class="word"><h3>${i+1}. ${w[0]}</h3><p><b>뜻</b> ${w[1]}</p><p class="example"><b>예문</b> ${w[2]}</p></article>`).join('');$('quiz').classList.add('hidden');$('lessonList').innerHTML='';renderLessons();}
+function updateStats(){$('lessonCount').textContent=`${completed.size} / 16`;$('score').textContent=score;$('flowers').textContent=flowers;$('progressBar').style.width=(completed.size/16*100)+'%';}
+function startQuiz(){quizItems=lessons[current][1].map((w,i)=>({word:w[0],meaning:w[1],options:[]}));qi=0;$('quiz').classList.remove('hidden');showQuestion();$('quiz').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function showQuestion(){answered=false;let q=quizItems[qi],all=lessons.flatMap(l=>l[1].map(w=>w[0])).filter(x=>x!==q.word);let distractors=[];while(distractors.length<3){let x=all[Math.floor(Math.random()*all.length)];if(!distractors.includes(x))distractors.push(x);}let opts=[q.word,...distractors].sort(()=>Math.random()-.5);q.options=opts;$('quizProgress').textContent=`${qi+1} / 5 문제`;$('question').textContent=`“${q.meaning}”에 알맞은 낱말은 무엇일까요?`;$('choices').innerHTML=opts.map(o=>`<button class="choice" onclick="checkAnswer('${o.replace(/'/g,"\\'")}',this)">${o}</button>`).join('');$('feedback').textContent='';$('nextQuestion').classList.add('hidden');}
+function checkAnswer(choice,btn){if(answered)return;answered=true;let correct=quizItems[qi].word;if(choice===correct){btn.classList.add('correct');$('feedback').textContent='정답이에요! 참 잘했어요. 🌟';score++;}else{btn.classList.add('wrong');$('feedback').textContent=`아쉬워요. 정답은 ‘${correct}’이에요. 다시 기억해 봐요!`;$('choices').querySelectorAll('button').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});} $('nextQuestion').textContent=qi===4?'결과 확인':'다음 문제';$('nextQuestion').classList.remove('hidden');updateStats();}
+function advanceQuiz(){if(qi<4){qi++;showQuestion();}else{completed.add(current);flowers=completed.size;$('question').textContent='🎉 5문제를 모두 풀었어요!';$('choices').innerHTML='';$('feedback').textContent='수고했어요! 배운 낱말을 생활 속에서 사용해 보세요.';$('nextQuestion').classList.add('hidden');renderLessons();}}
+function nextLesson(){selectLesson((current+1)%lessons.length);}
+function resetAll(){if(!confirm('학습 점수와 진도를 처음부터 다시 시작할까요?'))return;score=0;flowers=0;completed.clear();current=0;renderLesson();}
+renderLesson();
+</script>
+</body></html>
